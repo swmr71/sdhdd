@@ -1,0 +1,36 @@
+# sdhdd 設定ファイル
+# このファイルは実行時のカレントディレクトリ、または
+# ~/.config/sdhdd/config.yaml に置くと自動的に読み込まれます。
+# -c / --config オプションで明示的にパスを指定することもできます。
+
+# バックアップ先のルートディレクトリ
+destination: /mnt/HDD/Backup
+
+# フォーマット形式: exfat または fat32
+filesystem: exfat
+
+# コピー後にチェックサム比較による検証を行うか
+verify: true
+
+# ログの保存先ディレクトリ
+log_directory: ~/.local/share/sdhdd/logs
+
+# 完了時にベル音を鳴らすか
+beep: true
+
+# 任意: 保存先フォルダに追加するイベント名（例: "運動会"）
+# 指定すると /destination/日付/イベント名/ の形式になる
+event_name: ""
+
+# 任意: 保存先フォルダに追加するカメラ名（例: "CameraA"）
+# event_name と併用すると /destination/日付/イベント名/カメラ名/ になる
+camera_name: ""
+
+# SDカードとして認識する容量の範囲(GB)。USB HDD/SSDの誤検出防止用。
+min_capacity_gb: 0.5
+max_capacity_gb: 512
+
+# フォーマット・処理対象から除外するデバイス（システムディスクなど）
+excluded_devices:
+  - /dev/sda
+  - /dev/nvme0n1
