@@ -45,46 +45,39 @@ class SDCardDetector:
         self.max_capacity_gb = max_capacity_gb
         self.excluded_devices = excluded_devices or []
 
-def _is_sd_card(self, device: pyudev.Device) -> bool:
-        """デバイスがSDカードらしいかを判定する。"""
+    def _is_sd_card(self, device: pyudev.Device) -> bool:
+        """デバイスがSDカード（リムーバブルUSBストレージ）かを判定する。"""
         devnode = device.device_node or ""
 
         for excluded in self.excluded_devices:
             if devnode.startswith(excluded):
                 return False
 
-        # 1) mmcblk はSDホストコントローラ経由
+        # 1) mmcblk (内蔵SDスロット等)
         if "mmcblk" in devnode:
             return True
 
-        # 親デバイス（disk）を取得
         parent = device.find_parent("block", device_type="disk") or device
 
-        # 2) udev が明示的にフラッシュメディア(SD)と認識している場合
+        # 2) udev が明示的にSDフラッシュメディアと判定している場合
         if device.get("ID_DRIVE_FLASH_SD") == "1" or parent.get("ID_DRIVE_FLASH_SD") == "1":
             return True
         if "mmcblk" in (parent.device_node or ""):
             return True
 
-        # 3) リムーバブルかつUSB経由の判定
+        # 3) リムーバブル属性（removable == 1）の確認
         try:
             removable = parent.attributes.asstring("removable") == "1"
         except (KeyError, UnicodeDecodeError):
             removable = False
 
-        # ID_BUS や ID_MODEL は親デバイス側からも参照する
+        # USBバス経由かの確認（親デバイス側も参照）
         id_bus = device.get("ID_BUS") or parent.get("ID_BUS")
         is_usb = id_bus == "usb"
 
-        model_str = (device.get("ID_MODEL") or parent.get("ID_MODEL") or "").lower()
-        looks_like_card_reader = any(
-            keyword in model_str for keyword in ("card", "sd", "reader", "mmc", "storage")
-        )
-
-        # リムーバブルなUSBストレージであれば一旦認める（必要に応じて条件を調整）
+        # USB接続でリムーバブル指定されていれば対象として認める
         if removable and is_usb:
-            if looks_like_card_reader or True: # キーワードに頼らずリムーバブルUSBなら通す場合
-                return True
+            return True
 
         return False
   
