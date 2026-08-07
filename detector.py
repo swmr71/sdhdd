@@ -93,6 +93,14 @@ class SDCardDetector:
         capacity_gb = capacity_bytes / (1000 ** 3)
         return self.min_capacity_gb <= capacity_gb <= self.max_capacity_gb
 
+    def _find_first_partition(self, disk_device: pyudev.Device) -> Optional[pyudev.Device]:
+        """ディスクデバイス配下の最初のパーティションデバイスを探す。"""
+        for device in self.context.list_devices(subsystem="block", DEVTYPE="partition"):
+            parent = device.find_parent("block", device_type="disk")
+            if parent and parent.device_node == disk_device.device_node:
+                return device
+        return None
+
     def _to_info(self, device: pyudev.Device) -> Optional[SDCardInfo]:
         if not self._is_sd_card(device):
             return None
@@ -103,8 +111,16 @@ class SDCardDetector:
 
         parent = device.find_parent("block", device_type="disk") or device
 
+        # ディスク全体のイベントの場合、マウント対象はパーティションにする
+        # （ディスクデバイス自体は直接マウントできないため）
+        target_device = device
+        if device.get("DEVTYPE") == "disk":
+            partition = self._find_first_partition(device)
+            if partition:
+                target_device = partition
+
         return SDCardInfo(
-            device_path=device.device_node,
+            device_path=target_device.device_node,
             parent_device_path=parent.device_node,
             mount_point=None,
             capacity_bytes=capacity_bytes,
