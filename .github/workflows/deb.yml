@@ -31,7 +31,7 @@ jobs:
 
       - name: Upload to dockapt
         env:
-          DOCKAPT_URL: ${{ secrets.DOCKAPT_URL }}
+          DOCKAPT_URL: https://apt.clusters-prj.com
           DOCKAPT_TOKEN: ${{ secrets.DOCKAPT_TOKEN }}
         run: |
           curl --fail-with-body -H "Authorization: Bearer $DOCKAPT_TOKEN" \
