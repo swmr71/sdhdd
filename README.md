@@ -56,6 +56,33 @@ PyYAML>=6.0
 
 ## インストール
 
+### apt (推奨・Ubuntu 24.04 以降)
+
+自前 apt リポジトリ (dockapt) から入れます。依存パッケージも一緒に入ります。
+
+```bash
+sudo mkdir -p /etc/apt/keyrings
+curl -fsSL https://apt.clusters-prj.com/key.asc | sudo tee /etc/apt/keyrings/clusters-prj.asc >/dev/null
+sudo tee /etc/apt/sources.list.d/clusters-prj.sources >/dev/null <<'EOT'
+Types: deb
+URIs: https://apt.clusters-prj.com
+Suites: stable
+Components: main
+Signed-By: /etc/apt/keyrings/clusters-prj.asc
+EOT
+sudo apt update
+sudo apt install sdhdd
+```
+
+設定は `/etc/sdhdd/config.yaml` を編集します (`sudo sdhdd` で自動的に読み込まれます)。
+
+### リリース手順 (メンテナ向け)
+
+`v1.0.0` のようなタグを push すると GitHub Actions が `.deb` をビルドし、dockapt へ登録して Release に添付します。
+リポジトリの Secrets に `DOCKAPT_URL` と `DOCKAPT_TOKEN` が必要です。
+
+### ソースから
+
 ```bash
 git clone <このリポジトリ>
 cd sdhdd

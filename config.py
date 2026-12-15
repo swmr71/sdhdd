@@ -12,6 +12,7 @@ import yaml
 DEFAULT_CONFIG_PATHS = [
     Path.cwd() / "config.yaml",
     Path.home() / ".config" / "sdhdd" / "config.yaml",
+    Path("/etc/sdhdd/config.yaml"),
 ]
 
 DEFAULT_CONFIG: dict[str, Any] = {
