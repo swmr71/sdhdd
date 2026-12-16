@@ -11,6 +11,7 @@ fi
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG=sdhdd
+PY="${PYTHON:-/usr/bin/python3}"
 OUT="$ROOT/dist"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -21,13 +22,19 @@ install -d "$STAGE/DEBIAN" "$STAGE/usr/lib/$PKG" "$STAGE/usr/bin" \
 
 install -m 0644 "$ROOT"/{main,config,copier,detector,formatter,logger,ui,utils,verifier}.py \
   "$STAGE/usr/lib/$PKG/"
+# pyudev は Ubuntu 26.04 の apt に無いため同梱する (純 Python。libudev1 を ctypes で使う)
+"$PY" -m pip install --no-cache-dir --disable-pip-version-check --no-deps \
+  --target "$STAGE/usr/lib/$PKG/vendor" 'pyudev>=0.24' >&2
+find "$STAGE/usr/lib/$PKG/vendor" -name '__pycache__' -type d -prune -exec rm -rf {} +
+rm -rf "$STAGE/usr/lib/$PKG/vendor/bin"
+chmod -R u=rwX,go=rX "$STAGE/usr/lib/$PKG"
 install -m 0644 "$ROOT/config.yaml" "$STAGE/etc/$PKG/config.yaml"
 install -m 0644 "$ROOT/LICENSE" "$STAGE/usr/share/doc/$PKG/copyright"
 install -m 0644 "$ROOT/README.md" "$STAGE/usr/share/doc/$PKG/README.md"
 
 cat > "$STAGE/usr/bin/$PKG" <<'WRAP'
 #!/bin/sh
-exec /usr/bin/python3 -B /usr/lib/sdhdd/main.py "$@"
+PYTHONPATH=/usr/lib/sdhdd/vendor exec /usr/bin/python3 -B /usr/lib/sdhdd/main.py "$@"
 WRAP
 chmod 0755 "$STAGE/usr/bin/$PKG"
 
@@ -41,7 +48,7 @@ Section: utils
 Priority: optional
 Architecture: all
 Installed-Size: $SIZE
-Depends: python3 (>= 3.12), python3-rich, python3-pyudev, python3-yaml, rsync, exfatprogs, dosfstools, udev
+Depends: python3 (>= 3.12), python3-rich, python3-yaml, libudev1, rsync, exfatprogs, dosfstools, udev
 Maintainer: clusters-prj <noreply@clusters-prj.com>
 Homepage: https://github.com/swmr71/sdhdd
 Description: SD card auto backup and format tool
