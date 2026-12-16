@@ -22,7 +22,9 @@ jobs:
         id: build
         run: |
           VERSION="${{ github.event.inputs.version || github.ref_name }}"
+          VERSION="${VERSION#v}"
           echo "deb=$(packaging/build-deb.sh "$VERSION")" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Inspect deb
         run: |
@@ -38,9 +40,13 @@ jobs:
             --data-binary "@${{ steps.build.outputs.deb }}" "$DOCKAPT_URL/api/upload"
 
       - name: Attach deb to release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ github.ref_name }}" "${{ steps.build.outputs.deb }}" \
-            --repo "$GITHUB_REPOSITORY" --generate-notes
+          TAG="v${{ steps.build.outputs.version }}"
+          DEB="${{ steps.build.outputs.deb }}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DEB" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$DEB" --repo "$GITHUB_REPOSITORY" --generate-notes
+          fi
